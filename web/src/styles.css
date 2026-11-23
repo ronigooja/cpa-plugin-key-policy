@@ -559,6 +559,7 @@ td.strong { font-weight: 600; color: var(--text); }
 }
 .keycard.disabled .kc-dot { background: var(--danger); }
 .keycard .kc-name { font-weight: 600; font-size: 15px; flex: 1; }
+.keycard .kc-status { color: var(--muted); font-size: 12px; }
 .keycard .kc-chevron { color: var(--muted); font-size: 16px; }
 .keycard .kc-preview {
   font-family: "Courier Prime", ui-monospace, Consolas, monospace;
@@ -623,7 +624,6 @@ td.strong { font-weight: 600; color: var(--text); }
     max-height: 80px; opacity: 1;
     margin-top: 12px; padding-top: 12px; border-top-width: 1px;
   }
-  .keycard.disabled .kc-actions { max-height: 0 !important; opacity: 0 !important; overflow: hidden; }
   .keycard .kc-actions .btn { flex: 0 0 auto; }
 }
 

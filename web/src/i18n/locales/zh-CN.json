@@ -36,7 +36,7 @@
     "colModels": "模型数",
     "colActions": "操作",
     "enabled": "启用",
-    "disabled": "禁用",
+    "disabled": "已禁用",
     "edit": "编辑",
     "resetRpm": "重置RPM",
     "rotate": "轮换",

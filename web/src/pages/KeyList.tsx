@@ -117,7 +117,7 @@ export default function KeyList() {
 // ink-drop progress bar and the first few model aliases as chips. Tapping
 // the card navigates to the detail/usage page; swiping left reveals a
 // destructive Revoke action that calls onDelete.
-function KeyCard({
+export function KeyCard({
   k,
   onDelete,
   onRotate,
@@ -204,7 +204,7 @@ function KeyCard({
       onClick={onClick}
       style={{ transform: `translateX(${dx}px)`, touchAction: "pan-y" }}
     >
-      <div className="kc-revoke" style={{ opacity: revoking || dx < -8 ? 1 : 0, transition: "opacity 150ms" }}
+      <div className="kc-revoke" style={{ opacity: revoking || dx < -8 ? 1 : 0, pointerEvents: revoking ? "auto" : "none", transition: "opacity 150ms" }}
            onClick={(e) => { e.stopPropagation(); if (revoking) doRevoke(); }}>
         <span className="revoke-icon">⊘</span>
         <span>{t("keys.mobile.revoke")}</span>
@@ -212,6 +212,7 @@ function KeyCard({
       <div className="kc-head">
         <span className="kc-dot" />
         <span className="kc-name">{k.name || k.id}</span>
+        <span className="kc-status">{t(k.enabled ? "keys.enabled" : "keys.disabled")}</span>
         <span className="kc-chevron">›</span>
       </div>
       <div className="kc-preview">{k.key_preview}</div>

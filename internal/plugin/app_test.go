@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"cpa-key-policy/internal/policy"
@@ -807,5 +808,48 @@ func TestSafePluginCallRecoversPanic(t *testing.T) {
 	})
 	if err == nil || response != nil {
 		t.Fatalf("safePluginCall response=%q error=%v", response, err)
+	}
+}
+
+func authDeny(t *testing.T, app *App, path, body, key string) FrontendAuthResponse {
+	t.Helper()
+	req, _ := json.Marshal(FrontendAuthRequest{
+		Method:  "POST",
+		Path:    path,
+		Headers: http.Header{"Authorization": {"Bearer " + key}},
+		Body:    []byte(body),
+	})
+	raw, err := app.HandleMethod(MethodFrontendAuthAuthenticate, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var env Envelope
+	var resp FrontendAuthResponse
+	if err := json.Unmarshal(raw, &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(env.Result, &resp); err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+func TestAppDenyMessages(t *testing.T) {
+	app, plain := configureTestApp(t)
+
+	resp := authDeny(t, app, "/v1/chat/completions", `{"model":"other"}`, plain)
+	if resp.Authenticated || resp.DenyStatusCode != http.StatusForbidden ||
+		!strings.Contains(resp.DenyMessage, `"other"`) || !strings.Contains(resp.DenyMessage, "fast") {
+		t.Fatalf("model_not_allowed response = %+v", resp)
+	}
+
+	resp = authDeny(t, app, "/v1/models", ``, plain)
+	if resp.Authenticated || resp.DenyStatusCode != http.StatusForbidden || !strings.Contains(resp.DenyMessage, "list models") {
+		t.Fatalf("models endpoint response = %+v", resp)
+	}
+
+	resp = authDeny(t, app, "/v1/chat/completions", `{"model":"fast"}`, "cpa_wrong_key")
+	if resp.Authenticated || resp.DenyStatusCode != 0 || resp.DenyMessage != "" {
+		t.Fatalf("unknown key must not carry a deny message: %+v", resp)
 	}
 }

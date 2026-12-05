@@ -140,8 +140,13 @@ func (a *App) authenticate(raw []byte) ([]byte, error) {
 		return nil, err
 	}
 	decision := a.store.Authenticate(req.Method, req.Path, req.Headers, req.Query, req.Body)
-	if !decision.Known || !decision.Allowed {
+	if !decision.Known {
+		// Unknown key: stay silent so the host reports its generic error.
 		return OKEnvelope(FrontendAuthResponse{Authenticated: false})
+	}
+	if !decision.Allowed {
+		status, message := a.denyReason(decision, req.Headers, req.Query)
+		return OKEnvelope(FrontendAuthResponse{Authenticated: false, DenyStatusCode: status, DenyMessage: message})
 	}
 	meta := map[string]string{
 		"provider":        PluginID,
@@ -164,6 +169,42 @@ func (a *App) authenticate(raw []byte) ([]byte, error) {
 		Principal:     decision.Principal,
 		Metadata:      meta,
 	})
+}
+
+// denyReason maps a rejected-but-known key to an HTTP status and a message
+// that tells the caller what to fix. Only called for keys that matched.
+func (a *App) denyReason(decision policy.AuthDecision, headers http.Header, query map[string][]string) (int, string) {
+	switch decision.Reason {
+	case "model_not_allowed":
+		msg := fmt.Sprintf("This API key is not allowed to use model %q.", decision.Requested)
+		if key := a.store.FindByAPIKey(policy.ExtractAPIKey(headers, query)); key != nil {
+			seen := map[string]bool{}
+			var names []string
+			for _, rule := range key.Models {
+				lower := strings.ToLower(rule.Alias)
+				if rule.Alias != "" && !seen[lower] {
+					seen[lower] = true
+					names = append(names, rule.Alias)
+				}
+			}
+			sort.Strings(names)
+			if len(names) > 0 {
+				msg += " Available models: " + strings.Join(names, ", ") + "."
+			}
+		}
+		return http.StatusForbidden, msg
+	case "models_endpoint_disabled":
+		return http.StatusForbidden, "This API key is not allowed to list models. Send requests with an allowed model name instead."
+	case "key_disabled":
+		return http.StatusForbidden, "This API key is disabled."
+	case "rpm_exceeded":
+		return http.StatusTooManyRequests, "Request rate exceeds this API key's RPM limit."
+	case "daily_exceeded":
+		return http.StatusTooManyRequests, "This API key has reached its daily usage limit."
+	case "weekly_exceeded":
+		return http.StatusTooManyRequests, "This API key has reached its weekly usage limit."
+	}
+	return 0, ""
 }
 
 func (a *App) routeModel(raw []byte) ([]byte, error) {

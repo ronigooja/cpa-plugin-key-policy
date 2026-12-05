@@ -43,7 +43,7 @@ const (
 const (
 	PluginID   = "cpa-key-policy"
 	PluginName = "cpa-key-policy"
-	Version    = "0.5.4"
+	Version    = "0.5.5"
 )
 
 type Envelope struct {
@@ -111,6 +111,10 @@ type FrontendAuthResponse struct {
 	Authenticated bool              `json:"Authenticated"`
 	Principal     string            `json:"Principal,omitempty"`
 	Metadata      map[string]string `json:"Metadata,omitempty"`
+	// DenyStatusCode/DenyMessage let the host return a specific rejection
+	// instead of the generic "Missing API key" 401.
+	DenyStatusCode int    `json:"DenyStatusCode,omitempty"`
+	DenyMessage    string `json:"DenyMessage,omitempty"`
 }
 
 type ModelRouteRequest struct {
